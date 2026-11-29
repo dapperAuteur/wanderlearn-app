@@ -9,8 +9,10 @@
 // - youtubeId stays null until BAM records and uploads the walkthrough, then pastes the ID here
 //   (see plans/user-tasks/42-record-help-center-videos.md).
 // - Article bodies are English-only by design; UI chrome strings live in the dictionaries.
-// - Steps stay plain text. Anything a reader should be able to click (a guide, a blog post, a
-//   vendor's documentation) goes in `sources`, which renders as real links.
+// - Steps stay plain text. App paths written in a step (/creator/media, /help/<slug>,
+//   /docs/<id>, /support) become same-tab links when the page renders (src/lib/help-step-links.ts),
+//   so write real paths, not made-up ones. Anything else a reader should be able to click (a guide,
+//   a blog post, a vendor's documentation) goes in `sources`, which renders as real links.
 
 export type HelpAudience = "creator" | "partner" | "learner";
 
@@ -43,7 +45,7 @@ export interface HelpArticle {
   title: string;
   summary: string;
   audience: HelpAudience;
-  /** Ordered, plain-text steps. Rendered as an <ol>. */
+  /** Ordered, plain-text steps. Rendered as an <ol>; real app paths in them are linked. */
   steps: string[];
   /** Word-for-word narration for the recorded walkthrough. Matches the steps exactly. */
   videoScript: string;
