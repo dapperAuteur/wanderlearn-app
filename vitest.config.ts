@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 // Unit-test runner for PURE modules. Playwright still owns anything that needs a browser
 // (tests/a11y, tests/e2e); this exists for the logic that has no business booting one -- the Sentry
-// scrubber, and the description sanitizer next (see plans/future/06).
+// scrubber, the description sanitizer, and the rest of the pure modules (see plans/future/06).
 export default defineConfig({
   test: {
     environment: "node",
