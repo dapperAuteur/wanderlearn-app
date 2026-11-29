@@ -352,7 +352,7 @@ export async function previewPrivacyEdit(
   const ready = await waitForDerivedImage(url, { deadlineMs: 40_000 });
   if (!ready.ok) {
     return ready.code === "processing"
-      ? { ok: false, error: "Cloudinary is still working on it. Try again in a minute.", code: "processing" }
+      ? { ok: false, error: "Still working on it. Try again in a minute.", code: "processing" }
       : { ok: false, error: `Cloudinary could not make the preview: ${ready.error}`, code: "cloudinary_failed" };
   }
   return { ok: true, data: { url } };
@@ -429,7 +429,7 @@ export async function applyPrivacyEdit(
     if (!ready.ok) {
       await db.delete(schema.mediaAssets).where(eq(schema.mediaAssets.id, row.id));
       return ready.code === "processing"
-        ? { ok: false, error: "Cloudinary is still working on it. Try again in a minute.", code: "processing" }
+        ? { ok: false, error: "Still working on it. Try again in a minute.", code: "processing" }
         : { ok: false, error: `Cloudinary could not make the edit: ${ready.error}`, code: "cloudinary_failed" };
     }
     uploaded = await uploadImageFromUrl(url, {

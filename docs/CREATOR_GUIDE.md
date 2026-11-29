@@ -73,7 +73,7 @@ A **virtual_tour** block in a lesson pulls in every scene at a destination you o
 2. Click **Upload a new file**.
 3. Pick the **Kind** (most important step; affects how Wanderlust processes and delivers the file).
 4. Choose the file.
-5. Watch the progress bar. Uploads go direct to Cloudinary (never through Wanderlust's server).
+5. Watch the progress bar. Uploads go straight from your browser to media storage (never through Wanderlust's server).
 6. On completion the file appears in the library with status `processing` → `ready` within seconds to minutes depending on size.
 
 **Naming and tagging.** Click a file in the library to edit:
@@ -83,7 +83,7 @@ A **virtual_tour** block in a lesson pulls in every scene at a destination you o
 
 **Linking a transcript to a video.** Open any `standard_video` or `video_360` in the library. There's a field called **Transcript**. Pick a `transcript` kind file from your library. This link is what the publish gate checks: courses with video blocks whose media has no linked transcript cannot be submitted for review.
 
-**Replacing vs deleting.** Editing a file's display name or tags is safe. **Replace with…**, beside Edit and Delete on each row, swaps another file into the places you tick, which is how an edited copy of a photo goes live everywhere at once. Deleting a file shows a reference blocker if it's used anywhere; you'll see which destinations, scenes, or courses reference it before you can delete. **Delete** on its own hides the file but keeps it in Cloudinary; **Delete permanently from Cloudinary** removes it for good.
+**Replacing vs deleting.** Editing a file's display name or tags is safe. **Replace with…**, beside Edit and Delete on each row, swaps another file into the places you tick, which is how an edited copy of a photo goes live everywhere at once. Deleting a file shows a reference blocker if it's used anywhere; you'll see which destinations, scenes, or courses reference it before you can delete. **Delete** on its own hides the file but keeps it stored; **Delete permanently** removes it for good.
 
 **Previewing a file.** Every row in the library now has a **Preview** button alongside Edit and Delete. Click it and an inline dialog opens with the right player for the kind:
 
@@ -136,9 +136,9 @@ For 360° photos and videos to render correctly in the viewer:
 
 - **Equirectangular projection** (2:1 aspect ratio). Most consumer 360° cameras (Insta360, GoPro Max, Ricoh Theta) export this by default.
 - **Photo minimum resolution**: 4K (4096×2048) looks ok; 6K (6144×3072) looks good; 8K looks great. Below 2K looks pixelated when the viewer zooms in.
-- **Video frame rate**: 30 fps is safe. Higher frame rates work if Cloudinary's transcode handles them.
+- **Video frame rate**: 30 fps is safe. Higher frame rates usually work, but test one before shooting a whole tour.
 - **Video length**: keep under 3 minutes for a block. Longer videos are better split across multiple lesson blocks for pacing.
-- **Format**: MP4 (H.264) for video, JPG or PNG for photos. Cloudinary will re-encode on delivery.
+- **Format**: MP4 (H.264) for video, JPG or PNG for photos. Files are re-encoded for delivery.
 
 ---
 
@@ -278,7 +278,7 @@ A few notes:
 1. **Boxes.** Click **Click to add boxes** under the viewer, then click each person. Resize each box with its **Width** and **Height** sliders until it covers them, and choose **Pixelated** or **Blurred**. Keyboard route: turn the view with the arrow keys and click **Add a box at the center of the view**.
 2. **Faces** (optional). Blurs or pixelates every face Cloudinary detects. A first pass only: in a wide panorama it misses most faces and can blur faces in artwork. Box anyone it misses.
 3. **Cover the bottom** (optional). **Blur** or **Pixelate** the floor under the camera, or lay a **Patch** over it: a solid colour with your logo if you pick one. **How much to cover** moves the dashed ring in the viewer.
-4. Click **Preview the edit**, look all around, then choose where the copy goes: **Everywhere this photo is used, including lessons** (use this for privacy) or **Only this scene**. Tick **Then delete the original permanently from Cloudinary** if the person must not be seen at all.
+4. Click **Preview the edit**, look all around, then choose where the copy goes: **Everywhere this photo is used, including lessons** (use this for privacy) or **Only this scene**. Tick **Then delete the original file permanently** if the person must not be seen at all.
 5. Click **Save as a new photo and swap it in**.
 
 A few notes:
@@ -298,7 +298,7 @@ Every scene has a **2D poster**: a flat image that shows up in three situations.
 - 2D fallback if the immersive viewer can't load (ancient browsers, slow connections, some a11y contexts)
 - Link-preview image for shareable tour URLs
 
-For a photo_360 scene, Wanderlust automatically uses the panorama itself as the poster. For a video_360 scene there's no sensible default; you need to pick one, or accept a Cloudinary-derived still frame.
+For a photo_360 scene, Wanderlust automatically uses the panorama itself as the poster. For a video_360 scene there's no sensible default; you need to pick one, or accept a still frame taken from the video.
 
 1. On the scene edit page, below the panorama picker, find the **2D poster / thumbnail** section.
 2. Click any tile in the grid to select it. Options come from your media library: kinds `image`, `photo_360`, and `screenshot` are eligible.
@@ -479,7 +479,7 @@ Markdown passage. Supports:
 - Lists: `-` or `1.`
 - Links: `[text](url)`
 - Code: `` `inline` `` or triple-backtick fenced
-- Images: `![alt](url)` (use Cloudinary URLs from your media library)
+- Images: `![alt](url)` (use image URLs from your media library)
 
 No HTML allowed; it's stripped at render time.
 
@@ -536,7 +536,7 @@ which reads as teleporting. See the in-app article at `/help/set-arrival-view`.
 
 ### video block
 
-Standard (flat) video with Cloudinary HLS + fallback.
+Standard (flat) video with adaptive streaming (HLS) + fallback.
 
 - Pick a `standard_video` or `drone_video` from your library (must be `ready`)
 - Optional caption
@@ -620,7 +620,7 @@ The publish gate (§11) enforces:
 
 - **Every `video` and `video_360` block** → the referenced media must have a `transcript_media_id` linked (a `transcript` kind file attached in the media library).
   Why it is a gate and not a nag: without a transcript, deaf and hard-of-hearing visitors cannot use the video at all. See [Why transcripts matter](TRANSCRIPTS.md) for the full case, including what a transcript does for search and for translation cost.
-- **Every `photo_360` and `video_360` block** → the media must be `ready` status. The 2D fallback is auto-derived by the renderer (Cloudinary `so_0` transform for video).
+- **Every `photo_360` and `video_360` block** → the media must be `ready` status. The 2D fallback is auto-derived by the renderer (the video's first frame).
 
 Transcripts are non-negotiable for public launch. If you don't have a transcript, write one and upload as a `transcript` kind file. See STYLE_GUIDE §2 for the accessibility commitment.
 
@@ -661,7 +661,7 @@ When the course looks good:
    - `no_lessons`: add at least one lesson
    - `lesson_empty`: add at least one block to each lesson
    - `video_missing_transcript`: link a transcript to any video-block media in your library
-   - `media_not_ready`: wait for Cloudinary processing to finish, or swap the media
+   - `media_not_ready`: wait for processing to finish, or swap the media
    - `media_missing`: media was deleted; edit the block and pick new media
 4. When clean, click **Submit for review**. Status changes to `in_review`.
 5. An admin is notified. Once approved, status becomes `published` and learners can enroll.
@@ -686,12 +686,12 @@ If `reviewRequired` is false on your course (admin-only field), submit-for-revie
 | "This video's transcript isn't linked" warning at block edit | Publish gate blocker | Open the media library, attach a `transcript` file to the video |
 | Block save spins forever and nothing happens | Network flake or auth session expired | Refresh, sign back in if prompted, retry |
 | Virtual tour shows a single scene even though I have multiple | Other scenes are at a different destination, or the tour block references a destination with only one scene | Verify scenes are all at the same destination and you own all of them |
-| PSV viewer shows a black screen | 360° media isn't equirectangular, or Cloudinary hasn't finished transcoding | Verify the camera's export settings; wait for `ready` status |
+| PSV viewer shows a black screen | 360° media isn't equirectangular, or the video hasn't finished processing | Verify the camera's export settings; wait for `ready` status |
 | Submit for review button stays disabled | Publish checklist has unresolved violations; see above table |
 | The tripod, the selfie stick, or your own head shows at the bottom of a scene | A 360° camera records straight down | Set **Lowest view** on the scene's **Hide people and gear** page, or **Cover the bottom** with a patch. See §4 |
 | A bystander must not appear in a tour | They are in the photo itself | Box them under **Edit the photo**, save **everywhere**, and delete the original permanently. See §4 |
 | **Faces** left some faces clear | Face detection misses small, distant, and turned faces in a panorama | Add a box over each one it missed |
-| Preview or save says Cloudinary is still working | A heavy edit is still being generated | Wait a minute and try again; the second try is usually instant |
+| Preview or save says it's still working | A heavy edit is still being generated | Wait a minute and try again; the second try is usually instant |
 
 For anything unlisted: open a support thread at [/en/support/new](/en/support/new). Admins see it within a working day.
 
@@ -716,7 +716,7 @@ Shipped recently (so you're not waiting on these):
 - **Horizon rotation per scene.** Slider to correct tilted panoramas without re-shooting. ±15° range, applied via PSV sphere correction. See §4.
 - **Lowest view limit per scene.** Keeps the tripod or the person holding the camera off screen by stopping the view before it reaches the bottom of the photo. See §4.
 - **Hide people in a photo.** Click-to-place boxes, face blur, and a bottom patch with your logo, saved as a new photo that swaps in everywhere the original was used, lessons included, with swap back. Optional generative AI removal, always labeled for visitors. See §4.
-- **Offline mode.** Service worker caches the app shell, lesson content, and Cloudinary posters; progress writes queue offline and sync on reconnect. Per-course "Save for offline" toggle on the course detail page: it saves the course's lessons, their 360 photos and videos, and every tour a lesson shows (panoramas, sounds and map). A tour's moment photos are included only if the tour's **Include every moment in offline downloads** box is ticked (Timeline section of the tour's page); otherwise offline learners see the base view, and picking another moment says it needs a connection.
+- **Offline mode.** Service worker caches the app shell, lesson content, and video posters; progress writes queue offline and sync on reconnect. Per-course "Save for offline" toggle on the course detail page: it saves the course's lessons, their 360 photos and videos, and every tour a lesson shows (panoramas, sounds and map). A tour's moment photos are included only if the tour's **Include every moment in offline downloads** box is ticked (Timeline section of the tour's page); otherwise offline learners see the base view, and picking another moment says it needs a connection.
 - **Public shareable tour links.** Destination `public/private` toggle + `/en/tours/<slug>?scene=<id>` deep links. Branded Open Graph previews so shares look right in iMessage/Slack.
 - **Scene start orientation.** Per-scene yaw/pitch you set from the editor.
 - **Scene 2D poster picker.** Explicit thumbnail control per scene.
