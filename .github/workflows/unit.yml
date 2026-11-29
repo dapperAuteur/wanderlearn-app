@@ -1,0 +1,41 @@
+name: unit
+
+# Vitest over the pure modules (src/**/*.test.ts): the description sanitizer, the Sentry scrubber,
+# tour assembly, publish gates and the rest. No browser, no database. Before this workflow, nothing
+# ran `pnpm test` automatically (plans/future/06 step 4).
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/stubs/**"
+      - "vitest.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: unit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vitest:
+    name: vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
