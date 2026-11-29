@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasLocale, locales } from "@/lib/locales";
 import { absoluteUrl, localizedAlternates, siteName } from "@/lib/site";
-import { renderDocHtml, type DocId } from "@/lib/docs-markdown";
+import { renderDocHtml } from "@/lib/docs-markdown";
+import { DOC_IDS, isDocId, type DocId } from "@/lib/doc-ids";
 import { getDictionary } from "../../dictionaries";
 
 // Deliberately NOT `force-static`. These pages render the shared AppHeader, which
@@ -12,17 +13,10 @@ import { getDictionary } from "../../dictionaries";
 // prerendered HTML and served to signed-in users. The page body is static, but the
 // chrome is not, and Next has no way to split them here without PPR.
 
-const VALID: DocId[] = [
-  "creator",
-  "admin",
-  "embed-tours",
-  "transcripts",
-  "capture-kit",
-  "hiding-people",
-];
+const VALID: readonly DocId[] = DOC_IDS;
 
 function isValidDoc(value: string): value is DocId {
-  return (VALID as string[]).includes(value);
+  return isDocId(value);
 }
 
 function docTitleKey(

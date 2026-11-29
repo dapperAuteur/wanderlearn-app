@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, locales } from "@/lib/locales";
 import { absoluteUrl } from "@/lib/site";
 import { HELP_ARTICLES, helpArticleBySlug, isExternalHelpHref } from "@/lib/help-articles";
+import { splitHelpStep } from "@/lib/help-step-links";
 import { getDictionary } from "../../dictionaries";
 
 // Deliberately NOT `force-static`. These pages render the shared AppHeader, which
@@ -127,7 +128,22 @@ export default async function HelpArticlePage({
         </h2>
         <ol className="mt-4 flex list-decimal flex-col gap-3 pl-6 text-base leading-7 text-zinc-700 marker:font-semibold dark:text-zinc-200">
           {article.steps.map((step, index) => (
-            <li key={index}>{step}</li>
+            <li key={index}>
+              {splitHelpStep(step).map((part, partIndex) =>
+                part.kind === "link" ? (
+                  // App paths named in a step open in the same tab (plans/future/07).
+                  <Link
+                    key={partIndex}
+                    href={`/${lang}${part.path}`}
+                    className="underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                  >
+                    {part.text}
+                  </Link>
+                ) : (
+                  part.text
+                ),
+              )}
+            </li>
           ))}
         </ol>
 

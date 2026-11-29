@@ -1,4 +1,5 @@
 import "server-only";
+import type { DocId } from "./doc-ids";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import sanitizeHtml from "sanitize-html";
@@ -76,13 +77,8 @@ function docsDir(): string {
   return join(process.cwd(), "docs");
 }
 
-export type DocId =
-  | "creator"
-  | "admin"
-  | "embed-tours"
-  | "transcripts"
-  | "capture-kit"
-  | "hiding-people";
+// The id list lives in ./doc-ids so pure code can check a /docs path without this server-only module.
+export type { DocId };
 
 const DOC_FILENAMES: Record<DocId, string> = {
   creator: "CREATOR_GUIDE.md",
