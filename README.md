@@ -207,6 +207,8 @@ real user; queries about real users exclude the attribute. The local suite doesn
 
 Vercel. Pushes to `main` trigger production deploys. Env vars (Neon, Better Auth, Cloudinary, Stripe, Mailgun, `ADMIN_NOTIFY_EMAIL`) must be set for the Production scope — see `docs/INFRA.md` for the full table.
 
+The build does not migrate the database. A push to `main` that changes a migration runs `.github/workflows/migrate-production.yml`, which applies it to production with the `NEON_DIRECT_URL` repository secret; the manual fallback is in `docs/INFRA.md`, "Production migrations".
+
 ```bash
 npx vercel --prod
 ```

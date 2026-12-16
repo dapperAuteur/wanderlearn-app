@@ -73,10 +73,60 @@ None in Phase 1. Future preview-asset cleanup job will live here per [CLOUDINARY
 
 - **Project layout:** one Neon project, three branches: `main` (production), `preview` (shared preview env), `dev` (local-to-BAM)
 - **Connection:** all via `@neondatabase/serverless` with websocket (see `src/db/client.ts`)
-- **Migrations:** `pnpm db:migrate` on every deploy (Vercel preview builds included); Drizzle migrations live in `src/db/migrations/`
-- **Seeding:** `pnpm db:seed` writes MUCHO. CSV-driven translations in `scripts/seed-data/` (see its README)
+- **Migrations:** Drizzle migrations live in `src/db/migrations/`. The Vercel build does not migrate. Production is migrated by `.github/workflows/migrate-production.yml` after a merge to `main` (see [Production migrations](#production-migrations)); `pnpm db:migrate` is the local, guarded command for a dev database
+- **Seeding:** `pnpm db:seed` writes MUCHO. CSV-driven translations in `scripts/seed-data/` (see its README). Seeding is never a post-deploy step and stays manual
 
 See [NEON_SETUP.md](NEON_SETUP.md) for connection-string and branching details.
+
+### Production migrations
+
+**The usual way: automatic.** `.github/workflows/migrate-production.yml` runs `pnpm db:migrate:prod`
+(`scripts/migrate.ts`) after every push to `main` that changes `src/db/migrations/**`,
+`scripts/migrate.ts` or `drizzle.config.ts`, and on demand: GitHub, **Actions**, **Migrate production
+database**, **Run workflow** (branch `main`). It reads one repository secret, `NEON_DIRECT_URL`, and
+passes it to the script as `DATABASE_URL`, the only name the script reads. The run's summary page shows
+how many migration files the repo has, how many rows `drizzle.__drizzle_migrations` holds, and whether
+the newest row is the repo's latest migration. A second run changes nothing.
+
+Set the secret once, without the value appearing on screen (Neon project `wanderlearn-prod`, id
+`spring-unit-98948270`; the same id is the repository variable `NEON_PROJECT_ID`):
+
+```sh
+neon connection-string main --project-id spring-unit-98948270 | gh secret set NEON_DIRECT_URL --repo dapperAuteur/wanderlearn-app
+```
+
+`neon connection-string` prints the direct (unpooled) string unless `--pooled` is given; migrations use the
+direct one. If the production branch is not named `main`, `neon branches list --project-id
+spring-unit-98948270` shows its name. If the CLI says the stored session was rejected, run `neon login`
+first. With no secret set, the job stops at its first step with an error naming this section.
+
+Vercel deploys the same push in parallel, so keep migrations additive (new tables, new nullable columns):
+the old code keeps working while the job runs, and pages that need the new table answer 500 only until it
+finishes (about two minutes, most of it the install).
+
+**The fallback: by hand from the laptop.** Use it when the workflow cannot run (GitHub Actions down, the
+secret not set yet). `db:migrate:prod` loads no env file and has no `DB_ENV` guard; it migrates whatever
+`DATABASE_URL` the shell gives it, so give it the value for that one command only:
+
+```sh
+cd /Users/bam/Code_NOiCloud/ai-builds/gemini/wanderlearn/wanderlearn-app
+DATABASE_URL="$(neon connection-string main --project-id spring-unit-98948270)" pnpm db:migrate:prod
+```
+
+Without the Neon CLI: Neon console, project `wanderlearn-prod`, **Connect**, pooled connection **off**,
+copy the string (its host has no `-pooler`), put it in a gitignored file `.env.migrate` as one line
+`DATABASE_URL=<the direct string>`, then:
+
+```sh
+pnpm exec tsx --env-file=.env.migrate scripts/migrate.ts
+rm .env.migrate
+```
+
+Expected output: `Applying migrations from ./src/db/migrations …`, then `Migrations applied.` The same two
+lines print when there was nothing to apply. A failure prints `Migration failed:` and exits 1. To see
+what production has, run with the same value:
+`psql "$DATABASE_URL" -c "select id, created_at from drizzle.__drizzle_migrations order by id"`, and
+compare the newest `created_at` with the last `when` in `src/db/migrations/meta/_journal.json`.
 
 ### Backup strategy
 
