@@ -17,14 +17,28 @@ export async function listPublicDestinations(): Promise<DestinationRow[]> {
   return orderTours(rows, order);
 }
 
-/** The admin's chosen order for /[lang]/tours, or the long-standing default. */
+/**
+ * The admin's chosen order for /[lang]/tours, or the long-standing default.
+ *
+ * A display preference must never take a page down: when the read fails (no database in the CI a11y
+ * jobs, a database outage, a migration not yet applied) this logs one line and returns the default
+ * order, the same answer as when no admin has chosen one.
+ */
 export async function getToursOrder(): Promise<ToursOrder> {
-  const [row] = await db
-    .select({ value: schema.siteSettings.value })
-    .from(schema.siteSettings)
-    .where(eq(schema.siteSettings.key, "toursIndexOrder"))
-    .limit(1);
-  return isToursOrder(row?.value) ? row.value : DEFAULT_TOURS_ORDER;
+  try {
+    const [row] = await db
+      .select({ value: schema.siteSettings.value })
+      .from(schema.siteSettings)
+      .where(eq(schema.siteSettings.key, "toursIndexOrder"))
+      .limit(1);
+    return isToursOrder(row?.value) ? row.value : DEFAULT_TOURS_ORDER;
+  } catch (error) {
+    console.error(
+      "[site-settings] toursIndexOrder unavailable, using the default order:",
+      error instanceof Error ? error.message.split("\n")[0] : String(error),
+    );
+    return DEFAULT_TOURS_ORDER;
+  }
 }
 
 export async function getDestinationById(id: string): Promise<DestinationRow | null> {
