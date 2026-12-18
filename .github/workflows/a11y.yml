@@ -46,6 +46,13 @@ jobs:
     env:
       NODE_ENV: test
       NEXT_PUBLIC_DEFAULT_LOCALE: en
+      # `next start` runs the server bundle as production, and src/lib/env.ts gives
+      # production no dev placeholders, so without these three every page answers 500
+      # ("Invalid environment variables"). They are CI-only values that reach nothing:
+      # Tier-1 pages need no database, and the display-only reads fall back when it is absent.
+      DATABASE_URL: postgres://placeholder:placeholder@localhost/wanderlust_ci
+      BETTER_AUTH_SECRET: ci-only-placeholder-not-a-secret-xxxxxxxxxxxx
+      BETTER_AUTH_URL: http://localhost:3100
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -56,17 +63,30 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Install the Chrome that pa11y-ci's puppeteer pins
+        # pnpm 10 skips dependency install scripts, so puppeteer's postinstall never downloads
+        # its browser ("Could not find Chrome"). Allowing that script in pnpm-workspace.yaml
+        # would download Chrome on every Vercel build too, so CI installs it here instead.
+        # Puppeteer's own CLI installs the exact version the locked puppeteer expects, into the
+        # cache pa11y-ci reads, and fails this step if the download fails.
+        run: |
+          puppeteer_cli="$(node -p "const path = require('path'); const dir = path.dirname(require.resolve('puppeteer/package.json', { paths: [path.dirname(require.resolve('pa11y-ci/package.json'))] })); path.join(dir, require(path.join(dir, 'package.json')).bin)")"
+          node "$puppeteer_cli" browsers install chrome
       - name: Build and start app
         run: |
           pnpm build
           # start:local pins 3100 to match .pa11yci.json and pnpm dev. The plain
           # `start` script stays portless so the host's PORT wins in production.
           pnpm start:local &
-          # Wait for server to come up.
+          # Wait for server to come up, and fail here, not in pa11y, if it never does.
           for i in {1..40}; do
             if curl -sf http://localhost:3100/en > /dev/null; then
               break
             fi
             sleep 1
           done
+          curl -sf -o /dev/null http://localhost:3100/en || {
+            echo "::error::The app did not answer 200 on http://localhost:3100/en within 40 seconds."
+            exit 1
+          }
       - run: pnpm test:pa11y
