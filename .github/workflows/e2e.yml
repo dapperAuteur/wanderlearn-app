@@ -25,7 +25,10 @@ jobs:
     if: >-
       github.event.deployment_status.state == 'success' &&
       github.event.deployment_status.environment != 'Production'
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is Ubuntu 26.04 since December 2026, and Playwright 1.59 (this lockfile) refuses to
+    # install Chromium there ("Playwright does not support chromium on ubuntu26.04-x64"). Back to ubuntu-latest
+    # once @playwright/test is 1.62 or later, the version that installs on 26.04 in witus-triage-agent.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +61,10 @@ jobs:
     if: >-
       github.event.deployment_status.state == 'success' &&
       github.event.deployment_status.environment == 'Production'
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is Ubuntu 26.04 since December 2026, and Playwright 1.59 (this lockfile) refuses to
+    # install Chromium there ("Playwright does not support chromium on ubuntu26.04-x64"). Back to ubuntu-latest
+    # once @playwright/test is 1.62 or later, the version that installs on 26.04 in witus-triage-agent.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -76,4 +82,8 @@ jobs:
       - name: Run @smoke tests against production
         run: pnpm exec playwright test --config playwright.deploy.config.ts --grep "@smoke" --project=desktop
         env:
-          PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          # The public production host, not environment_url: environment_url is the per-deployment
+          # *.vercel.app address, which Deployment Protection answers with a login page, so every smoke
+          # check failed against it. wanderlust.witus.online is the href in witus lib/products.ts and
+          # serves this app (checked 2026-12-18: /en 200, /api/health 200).
+          PLAYWRIGHT_BASE_URL: https://wanderlust.witus.online
