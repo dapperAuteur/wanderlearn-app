@@ -43,7 +43,21 @@ const fetchSatisfactionSnapshot = unstable_cache(
 );
 
 export async function BugSatisfactionMetric({ dict }: { dict: BugSatisfactionMetricDict }) {
-  const { total, positive } = await fetchSatisfactionSnapshot();
+  // A footer metric must never take a page down. With no database (the CI a11y build runs on
+  // placeholder env and prerenders /_global-error with this footer) or during a database outage,
+  // render nothing and log one line instead of failing the build or the page. A failed query is
+  // not cached, so the next request after the database is back renders the metric again.
+  let snapshot: { total: number; positive: number };
+  try {
+    snapshot = await fetchSatisfactionSnapshot();
+  } catch (error) {
+    console.error(
+      "[bug-satisfaction-metric] snapshot unavailable:",
+      error instanceof Error ? error.message.split("\n")[0] : String(error),
+    );
+    return null;
+  }
+  const { total, positive } = snapshot;
   if (total === 0) {
     return (
       <p className="text-xs text-zinc-500 dark:text-zinc-400">{dict.empty}</p>
