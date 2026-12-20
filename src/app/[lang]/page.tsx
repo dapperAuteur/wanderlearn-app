@@ -60,11 +60,20 @@ export default async function LandingPage({ params }: PageProps<"/[lang]">) {
   const dict = await getDictionary(lang);
 
   // Globe markers (per-type pin colors) + legend from public destinations.
-  const destinations = await listPublicDestinations();
-  const { markers: globeMarkers, legend } = await buildGlobeData(
-    destinations,
-    dict.tourTypes,
-  );
+  // The globe is the one part of the home page that needs the database. When the
+  // read fails (no database in the CI a11y jobs, or an outage) the page renders
+  // without the globe, the same as when no destination is mapped, and logs one line.
+  let globeMarkers: Awaited<ReturnType<typeof buildGlobeData>>["markers"] = [];
+  let legend: Awaited<ReturnType<typeof buildGlobeData>>["legend"] = [];
+  try {
+    const destinations = await listPublicDestinations();
+    ({ markers: globeMarkers, legend } = await buildGlobeData(destinations, dict.tourTypes));
+  } catch (error) {
+    console.error(
+      "[landing] globe data unavailable, rendering without the globe:",
+      error instanceof Error ? error.message.split("\n")[0] : String(error),
+    );
+  }
 
   return (
     <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6 lg:px-8">
