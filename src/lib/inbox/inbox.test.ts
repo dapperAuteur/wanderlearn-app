@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toInboxContract, INBOX_FORM_TYPE_MAX, INBOX_NAME_MAX } from "./contract";
 import { deliverToInbox } from "./deliver";
-import { sendToInbox, type SendArgs } from "./sender";
+import { sendToInbox, type SendArgs, type SendResult } from "./sender";
 import { buildSupportSubmission, supportFormType, supportPriority } from "./support-submission";
 
 const CONFIGURED = {
@@ -50,7 +50,7 @@ describe("deliverToInbox", () => {
   });
 
   it("sends the shaped submission with the configured slug and secret", async () => {
-    const send = vi.fn(async (_args: SendArgs) => ({ ok: true, status: 200, id: "x" }));
+    const send = vi.fn<(args: SendArgs) => Promise<SendResult>>(async () => ({ ok: true, status: 200, id: "x" }));
     expect(await deliverToInbox(submission, { tag: "t", env: CONFIGURED, send })).toBe("sent");
     const args = send.mock.calls[0][0];
     expect(args.sourceSlug).toBe("wanderlearn");
