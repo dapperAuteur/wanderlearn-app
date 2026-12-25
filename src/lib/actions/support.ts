@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
 import { getThreadById } from "@/db/queries/support";
@@ -9,6 +10,7 @@ import { getSession, requireAdmin, requireUser } from "@/lib/rbac";
 import { sendEmail } from "@/lib/mailer";
 import { env } from "@/lib/env";
 import { absoluteUrl } from "@/lib/site";
+import { mirrorSupportToInbox } from "@/lib/inbox/support-mirror";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string; code: string };
 
@@ -238,6 +240,19 @@ export async function createSupportThread(
       lang: parsed.data.lang,
       kind: "new_thread",
     });
+    // A copy for the WitUS Inbox's triage queue; the thread itself stays here.
+    after(() =>
+      mirrorSupportToInbox({
+        kind: "new_thread",
+        threadId: thread.id,
+        subject: parsed.data.subject,
+        category: parsed.data.category,
+        message: parsed.data.body,
+        lang: parsed.data.lang,
+        submitterEmail: user.email,
+        submitterName: user.name,
+      }),
+    );
   }
 
   return { ok: true, data: { threadId: thread.id } };
@@ -293,6 +308,18 @@ export async function addSupportMessage(
       lang: parsed.data.lang,
       kind: "user_reply",
     });
+    after(() =>
+      mirrorSupportToInbox({
+        kind: "user_reply",
+        threadId: thread.id,
+        subject: thread.subject,
+        category: thread.category,
+        message: parsed.data.body,
+        lang: parsed.data.lang,
+        submitterEmail: user.email,
+        submitterName: user.name,
+      }),
+    );
   } else {
     const [recipient] = await db
       .select({ email: schema.users.email })
@@ -505,6 +532,18 @@ export async function confirmResolution(
     fromName: user.name ?? user.email ?? "A learner",
     lang: parsed.data.lang,
   });
+  after(() =>
+    mirrorSupportToInbox({
+      kind: "dispute",
+      threadId: thread.id,
+      subject: thread.subject,
+      category: thread.category,
+      message: parsed.data.reason ?? "",
+      lang: parsed.data.lang,
+      submitterEmail: user.email,
+      submitterName: user.name,
+    }),
+  );
 
   revalidateThreadPaths(parsed.data.lang, thread.id);
   return { ok: true, data: { threadId: thread.id, positive: false } };

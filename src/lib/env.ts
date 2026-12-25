@@ -23,6 +23,14 @@ const schema = z.object({
   MAILGUN_REGION: z.enum(["us", "eu"]).default("us"),
   EMAIL_FROM: z.string().optional(),
   ADMIN_NOTIFY_EMAIL: z.string().email().optional(),
+  // WitUS Inbox: support threads are copied there (src/lib/inbox/support-mirror.ts) so BAM triages
+  // every product's support from one queue. All three optional: with any one missing the copy is a
+  // quiet no-op and support works exactly as before. The slug and secret must match this app's entry
+  // in the Inbox's INGEST_SOURCES (the slug is `wanderlearn`). Plain strings, not .url(): a typo here
+  // must not stop the app from booting; the Inbox log shows a bad value.
+  INBOX_INGEST_URL: z.string().optional(),
+  INBOX_SOURCE_SLUG: z.string().optional(),
+  INBOX_INGEST_SECRET: z.string().optional(),
   // PostHog product analytics. Both are publishable and ship in the browser bundle;
   // the phc_ project token is not a secret. Capture stays entirely off until the token
   // is set, so local dev and keyless previews are a supported state rather than an
@@ -100,6 +108,9 @@ const input = {
   MAILGUN_REGION: process.env.MAILGUN_REGION,
   EMAIL_FROM: process.env.EMAIL_FROM,
   ADMIN_NOTIFY_EMAIL: process.env.ADMIN_NOTIFY_EMAIL,
+  INBOX_INGEST_URL: process.env.INBOX_INGEST_URL,
+  INBOX_SOURCE_SLUG: process.env.INBOX_SOURCE_SLUG,
+  INBOX_INGEST_SECRET: process.env.INBOX_INGEST_SECRET,
   NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
   NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
