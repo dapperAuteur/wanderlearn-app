@@ -41,6 +41,9 @@ All validated at boot via [src/lib/env.ts](../src/lib/env.ts).
 | `MAILGUN_REGION` | no | `us` (default) or `eu` |
 | `EMAIL_FROM` | no | Defaults to `Wanderlust <noreply@witus.online>` |
 | `ADMIN_NOTIFY_EMAIL` | no but recommended | Where support-chat notifications land (BAM's inbox) |
+| `INBOX_INGEST_URL` | no | WitUS Inbox ingest URL, `https://inbox.witus.online/api/ingest`. With any of the three `INBOX_` values missing, support threads are not copied to the Inbox and nothing else changes |
+| `INBOX_SOURCE_SLUG` | no | `wanderlearn`, this app's entry in the Inbox's `INGEST_SOURCES` |
+| `INBOX_INGEST_SECRET` | no | Sensitive. The HMAC secret for that entry; must equal the Inbox's copy. Set it through a pipe, never a paste |
 
 Dev placeholders in `env.ts` let `pnpm build`, `pnpm lint`, `pnpm typecheck`, and `pnpm a11y` pass without real credentials. See §"Local development" in each setup doc.
 

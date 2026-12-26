@@ -143,6 +143,8 @@ As sole admin, you're also on-call for support threads.
 5. Submitting a reply auto-flips the status to `waiting_user` AND emails the user via Mailgun.
 6. Repeat until resolved. Click the **Status** dropdown to mark `resolved` or `closed` when done.
 
+**Copies in the WitUS Inbox.** A new thread, a user's reply and a user disputing a fix are also copied to the WitUS Inbox (https://inbox.witus.online, source `wanderlearn`), so every product's support shows in one triage queue. A new bug report and a dispute arrive as high priority. The copy carries a link back to the thread here: **reply here, not in the Inbox**, because the user only sees replies written in Wanderlust. Your own replies are not copied. The copy is off when the three `INBOX_` settings in `docs/INFRA.md` are not all set.
+
 **Attachments in threads**: not in Phase 1. Users can only write text. If a screenshot is needed, instruct them to upload it to their media library (if they're a creator) or host it elsewhere and paste a link.
 
 ### Response time expectations
